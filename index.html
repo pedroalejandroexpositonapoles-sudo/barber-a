@@ -3,59 +3,105 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Barbería — Reservar cita</title>
+  <title>AVILA'S BARBERSHOP — Reservar cita</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-  <!-- VISTA RESERVAR -->
-  <section id="vista-reservar" class="container">
-    <nav>
-      <a href="#" data-vista="reservar" class="active">Reservar cita</a>
-      <a href="#" data-vista="panel">Agenda del barbero</a>
-    </nav>
+  <div class="bg-overlay"></div>
 
-    <h1>Reservar cita</h1>
-
-    <div class="row">
-      <label>Desde <input type="date" id="from"></label>
-      <label>Hasta <input type="date" id="to"></label>
-      <button id="btn-buscar">Ver disponibilidad</button>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-sub">— BARBERSHOP —</span>
+      <h1 class="brand-title">AVILA'S</h1>
+      <span class="brand-phone">📞 59365787</span>
     </div>
+    <a
+      href="https://wa.me/59365787?text=Hola,%20quiero%20información%20sobre%20una%20cita%20en%20AVILA'S%20BARBERSHOP"
+      target="_blank"
+      rel="noopener"
+      class="btn-whatsapp"
+    >
+      WhatsApp
+    </a>
+  </header>
 
-    <div id="days-container"></div>
+  <main class="wrapper">
 
-    <div id="form-reserva" style="display:none;">
-      <h3 id="selected-info"></h3>
-      <div class="form-grid">
-        <input type="text" id="name" placeholder="Nombre completo">
-        <input type="email" id="email" placeholder="Email">
-        <input type="tel" id="phone" placeholder="Teléfono (opcional)">
-        <button id="btn-reservar" class="success">Confirmar reserva</button>
+    <!-- VISTA RESERVAR -->
+    <section id="vista-reservar" class="container">
+      <nav class="tabs">
+        <a href="#" data-vista="reservar" class="active">Reservar cita</a>
+        <a href="#" data-vista="panel">Agenda del barbero</a>
+      </nav>
+
+      <div class="section-head">
+        <h2>Reservar cita</h2>
+        <p class="hint">Turnos de 1 hora · Descanso 12:00 a 13:00 · Lunes a sábado</p>
       </div>
-    </div>
 
-    <p id="msg-reservar" class="msg"></p>
-  </section>
+      <div class="row">
+        <label>Desde
+          <input type="date" id="from">
+        </label>
+        <label>Hasta
+          <input type="date" id="to">
+        </label>
+        <button id="btn-buscar" class="btn-gold">Ver disponibilidad</button>
+      </div>
 
-  <!-- VISTA PANEL / AGENDA -->
-  <section id="vista-panel" class="container" style="display:none;">
-    <nav>
-      <a href="#" data-vista="reservar">Reservar cita</a>
-      <a href="#" data-vista="panel" class="active">Agenda del barbero</a>
-    </nav>
+      <div id="days-container"></div>
 
-    <h1>Agenda del barbero</h1>
+      <div id="form-reserva" class="booking-box" style="display:none;">
+        <h3 id="selected-info"></h3>
+        <div class="form-grid">
+          <input type="text" id="name" placeholder="Nombre completo *">
+          <input type="email" id="email" placeholder="Email *">
+          <input type="tel" id="phone" placeholder="Teléfono (opcional)">
+          <button id="btn-reservar" class="btn-success">Confirmar reserva</button>
+        </div>
+      </div>
 
-    <div class="row">
-      <label>Fecha <input type="date" id="fecha-panel"></label>
-      <button id="btn-ver-agenda">Ver citas del día</button>
-      <button id="btn-abrir-excel">Abrir Excel / Descargar</button>
-    </div>
+      <p id="msg-reservar" class="msg"></p>
+    </section>
 
-    <div id="tabla-container"></div>
-    <p id="msg-panel" class="msg"></p>
-  </section>
+    <!-- VISTA PANEL / AGENDA -->
+    <section id="vista-panel" class="container" style="display:none;">
+      <nav class="tabs">
+        <a href="#" data-vista="reservar">Reservar cita</a>
+        <a href="#" data-vista="panel" class="active">Agenda del barbero</a>
+      </nav>
+
+      <div class="section-head">
+        <h2>Agenda del barbero</h2>
+        <p class="hint">Confirma o cancela citas. Las canceladas liberan el turno.</p>
+      </div>
+
+      <div class="row">
+        <button id="btn-dia-anterior" class="btn-outline">← Día ant.</button>
+        <label>Fecha
+          <input type="date" id="fecha-panel">
+        </label>
+        <button id="btn-dia-siguiente" class="btn-outline">Día sig. →</button>
+        <button id="btn-ver-agenda" class="btn-gold">Ver citas</button>
+      </div>
+
+      <div id="resumen-panel" class="stats-grid"></div>
+
+      <div class="row actions-row">
+        <a id="btn-descargar-excel" class="btn-outline" href="#" target="_blank" rel="noopener">
+          Descargar Excel (.xlsx)
+        </a>
+        <a id="btn-abrir-excel" class="btn-outline" href="#" target="_blank" rel="noopener">
+          Abrir en Google Sheets
+        </a>
+      </div>
+
+      <div id="tabla-container"></div>
+      <p id="msg-panel" class="msg"></p>
+    </section>
+
+  </main>
 
   <script src="script.js"></script>
 </body>
