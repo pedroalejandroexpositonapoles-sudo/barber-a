@@ -2,8 +2,28 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbyj96h5LWEEPkQdJ12Ojb5q
 const SHEET_ID = '19mo2KWgyB7tdxa1br0KDw11q0z8ZoMG3BteGvMWCgu8';
 
 function pad(n) { return String(n).padStart(2, '0'); }
+
 function toDateStr(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function parseLocalDate(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function formatearFechaBonita(fechaStr) {
+  try {
+    const d = parseLocalDate(fechaStr);
+    const txt = new Intl.DateTimeFormat('es-ES', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    }).format(d);
+    return txt.charAt(0).toUpperCase() + txt.slice(1);
+  } catch {
+    return fechaStr;
+  }
 }
 
 function limpiarHora(h) {
@@ -14,15 +34,18 @@ function limpiarHora(h) {
 function mostrarVista(nombre) {
   document.getElementById('vista-reservar').style.display = nombre === 'reservar' ? 'block' : 'none';
   document.getElementById('vista-panel').style.display = nombre === 'panel' ? 'block' : 'none';
-  document.querySelectorAll('nav a[data-vista]').forEach(a => {
+  document.querySelectorAll('.tabs a[data-vista]').forEach(a => {
     a.classList.toggle('active', a.dataset.vista === nombre);
   });
 }
 
-document.querySelectorAll('nav a[data-vista]').forEach((a) => {
+document.querySelectorAll('.tabs a[data-vista]').forEach((a) => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
     mostrarVista(a.dataset.vista);
+    if (a.dataset.vista === 'panel') {
+      cargarAgendaPanel();
+    }
   });
 });
 
@@ -30,7 +53,7 @@ let seleccion = null;
 
 async function buscarDisponibilidad() {
   const msg = document.getElementById('msg-reservar');
-  msg.textContent = 'Buscando...';
+  msg.textContent = 'Buscando turnos...';
   msg.className = 'msg';
 
   const from = document.getElementById('from').value;
@@ -52,7 +75,7 @@ async function buscarDisponibilidad() {
       return;
     }
 
-    renderDias(data.days);
+    renderDias(data.days || {});
     msg.textContent = '';
   } catch (err) {
     msg.textContent = 'Error conectando con el servidor.';
@@ -64,18 +87,31 @@ function renderDias(days) {
   const cont = document.getElementById('days-container');
   cont.innerHTML = '';
 
-  Object.entries(days).forEach(([fecha, slots]) => {
+  const hoyStr = toDateStr(new Date());
+  const ahora = new Date();
+  const ahoraMin = ahora.getHours() * 60 + ahora.getMinutes();
+
+  Object.entries(days).forEach(([fecha, slotsRaw]) => {
     const div = document.createElement('div');
     div.className = 'day';
 
     const title = document.createElement('div');
     title.className = 'day-title';
-    title.textContent = fecha;
+    title.textContent = formatearFechaBonita(fecha);
     div.appendChild(title);
+
+    // Filtrar horas pasadas si es hoy
+    let slots = slotsRaw.map(limpiarHora);
+    if (fecha === hoyStr) {
+      slots = slots.filter(h => {
+        const [hh, mm] = h.split(':').map(Number);
+        return (hh * 60 + mm) > ahoraMin;
+      });
+    }
 
     if (slots.length === 0) {
       const p = document.createElement('p');
-      p.style.color = '#888';
+      p.style.color = '#8a8478';
       p.style.fontSize = '13px';
       p.textContent = 'Sin turnos disponibles';
       div.appendChild(p);
@@ -83,8 +119,7 @@ function renderDias(days) {
       const slotsCont = document.createElement('div');
       slotsCont.className = 'slots';
 
-      slots.forEach((horaRaw) => {
-        const hora = limpiarHora(horaRaw);
+      slots.forEach((hora) => {
         const btn = document.createElement('button');
         btn.className = 'slot';
         btn.textContent = hora;
@@ -100,11 +135,13 @@ function renderDias(days) {
 }
 
 function seleccionarTurno(fecha, hora, btn) {
-  document.querySelectorAll('.slot.selected').forEach((s) => s.classList.remove('selected'));
+  document.querySelectorAll('.slot.selected').forEach(s => s.classList.remove('selected'));
   btn.classList.add('selected');
   seleccion = { fecha, hora };
+
   document.getElementById('form-reserva').style.display = 'block';
-  document.getElementById('selected-info').textContent = `Reservando: ${fecha} a las ${hora}`;
+  document.getElementById('selected-info').textContent =
+    `Reservando: ${formatearFechaBonita(fecha)} a las ${hora} (Corte · 1h)`;
 }
 
 async function confirmarReserva() {
@@ -114,6 +151,7 @@ async function confirmarReserva() {
   const name = document.getElementById('name').value.trim();
   const email = document.getElementById('email').value.trim();
   const phone = document.getElementById('phone').value.trim();
+  const btn = document.getElementById('btn-reservar');
 
   if (!name || !email) {
     msg.textContent = 'Nombre y email son obligatorios';
@@ -121,6 +159,7 @@ async function confirmarReserva() {
     return;
   }
 
+  btn.disabled = true;
   msg.textContent = 'Reservando...';
   msg.className = 'msg';
 
@@ -144,10 +183,11 @@ async function confirmarReserva() {
     if (data.error) {
       msg.textContent = '❌ ' + data.error;
       msg.className = 'msg err';
+      btn.disabled = false;
       return;
     }
 
-    msg.textContent = '✅ Cita reservada. ¡Te esperamos!';
+    msg.textContent = '✅ Cita reservada (Pendiente de confirmación). ¡Te esperamos!';
     msg.className = 'msg ok';
 
     seleccion = null;
@@ -160,9 +200,14 @@ async function confirmarReserva() {
   } catch (err) {
     msg.textContent = 'Error al reservar.';
     msg.className = 'msg err';
+  } finally {
+    btn.disabled = false;
   }
 }
 
+// ============================================================
+// PANEL DEL BARBERO
+// ============================================================
 async function cargarAgendaPanel() {
   const msg = document.getElementById('msg-panel');
   const fecha = document.getElementById('fecha-panel').value;
@@ -172,6 +217,10 @@ async function cargarAgendaPanel() {
     msg.className = 'msg err';
     return;
   }
+
+  const exportUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=xlsx`;
+  document.getElementById('btn-descargar-excel').href = exportUrl;
+  document.getElementById('btn-abrir-excel').href = `https://docs.google.com/spreadsheets/d/${SHEET_ID}`;
 
   msg.textContent = 'Cargando...';
   msg.className = 'msg';
@@ -186,7 +235,9 @@ async function cargarAgendaPanel() {
       return;
     }
 
-    renderTablaPanel(data.citas || []);
+    const citas = data.citas || [];
+    renderResumenPanel(citas);
+    renderTablaPanel(citas);
     msg.textContent = '';
   } catch (err) {
     msg.textContent = 'Error conectando con el servidor.';
@@ -194,38 +245,119 @@ async function cargarAgendaPanel() {
   }
 }
 
+function renderResumenPanel(citas) {
+  const cont = document.getElementById('resumen-panel');
+  const total = citas.length;
+  const pendientes = citas.filter(c => String(c.estado).toLowerCase() === 'pendiente').length;
+  const confirmadas = citas.filter(c => String(c.estado).toLowerCase() === 'confirmada').length;
+  const canceladas = citas.filter(c => String(c.estado).toLowerCase() === 'cancelada').length;
+
+  cont.innerHTML = `
+    <div class="stat-card"><div class="num">${total}</div><div class="lbl">Citas del día</div></div>
+    <div class="stat-card"><div class="num">${pendientes}</div><div class="lbl">Pendientes</div></div>
+    <div class="stat-card"><div class="num">${confirmadas}</div><div class="lbl">Confirmadas</div></div>
+    <div class="stat-card"><div class="num">${canceladas}</div><div class="lbl">Canceladas</div></div>
+  `;
+}
+
 function renderTablaPanel(citas) {
   const cont = document.getElementById('tabla-container');
 
   if (citas.length === 0) {
-    cont.innerHTML = '<p style="color:#888;margin-top:16px;">Sin citas para este día</p>';
+    cont.innerHTML = '<p style="color:#8a8478;margin-top:16px;">Sin citas para este día</p>';
     return;
   }
 
-  const filas = citas.map(c => `
-    <tr>
-      <td>${limpiarHora(c.hora)}</td>
-      <td>${c.cliente}</td>
-      <td>${c.telefono || '-'}</td>
-      <td>${c.email || '-'}</td>
-      <td>${c.estado}</td>
-    </tr>
-  `).join('');
+  const filas = citas.map((c, idx) => {
+    const estado = String(c.estado || 'Pendiente');
+    const estadoLower = estado.toLowerCase();
+    const esCancelada = estadoLower === 'cancelada';
+    const esConfirmada = estadoLower === 'confirmada';
+
+    return `
+      <tr>
+        <td><strong>${limpiarHora(c.hora)}</strong></td>
+        <td>${c.cliente || '-'}</td>
+        <td>${c.telefono || '-'}</td>
+        <td>${c.email || '-'}</td>
+        <td><span class="badge badge-${estadoLower}">${estado}</span></td>
+        <td>
+          <div class="acciones-cell">
+            ${!esConfirmada && !esCancelada ? `
+              <button class="btn-sm btn-sm-confirm" onclick="cambiarEstado('${c.fecha}', '${limpiarHora(c.hora)}', 'Confirmada')">
+                Confirmar cita
+              </button>
+            ` : ''}
+            ${!esCancelada ? `
+              <button class="btn-sm btn-sm-cancel" onclick="cambiarEstado('${c.fecha}', '${limpiarHora(c.hora)}', 'Cancelada')">
+                Cancelar cita
+              </button>
+            ` : ''}
+            ${esCancelada ? '<span style="color:#8a8478;font-size:12px;">—</span>' : ''}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
 
   cont.innerHTML = `
-    <table>
-      <thead>
-        <tr>
-          <th>Hora</th>
-          <th>Cliente</th>
-          <th>Teléfono</th>
-          <th>Email</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>${filas}</tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Cliente</th>
+            <th>Teléfono</th>
+            <th>Email</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>
   `;
+}
+
+window.cambiarEstado = async function (fecha, hora, nuevoEstado) {
+  const msg = document.getElementById('msg-panel');
+  msg.textContent = 'Actualizando estado...';
+  msg.className = 'msg';
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'updateStatus',
+        date: fecha,
+        time: hora,
+        status: nuevoEstado
+      })
+    });
+    const data = await response.json();
+
+    if (data.error) {
+      msg.textContent = '❌ ' + data.error;
+      msg.className = 'msg err';
+      return;
+    }
+
+    msg.textContent = `✅ Cita de las ${hora} marcada como ${nuevoEstado}.`;
+    msg.className = 'msg ok';
+    cargarAgendaPanel();
+  } catch (err) {
+    msg.textContent = 'Error al actualizar la cita.';
+    msg.className = 'msg err';
+  }
+};
+
+function moverFechaPanel(dias) {
+  const input = document.getElementById('fecha-panel');
+  const actual = input.value ? parseLocalDate(input.value) : new Date();
+  actual.setDate(actual.getDate() + dias);
+  input.value = toDateStr(actual);
+  cargarAgendaPanel();
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -239,7 +371,10 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-buscar').onclick = buscarDisponibilidad;
   document.getElementById('btn-reservar').onclick = confirmarReserva;
   document.getElementById('btn-ver-agenda').onclick = cargarAgendaPanel;
-  document.getElementById('btn-abrir-excel').onclick = () => {
-    window.open(`https://docs.google.com/spreadsheets/d/${SHEET_ID}`, '_blank');
-  };
+  document.getElementById('fecha-panel').onchange = cargarAgendaPanel;
+  document.getElementById('btn-dia-anterior').onclick = () => moverFechaPanel(-1);
+  document.getElementById('btn-dia-siguiente').onclick = () => moverFechaPanel(1);
+
+  // Cargar disponibilidad automáticamente al abrir
+  buscarDisponibilidad();
 });
