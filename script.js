@@ -1,4 +1,4 @@
-const API_URL = 'https://script.google.com/macros/s/AKfycbyj96h5LWEEPkQdJ12Ojb5qSMYjerDw_zksig28arAkJilXwkeqqMoIjACzusVaCLnP/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwxCErez3pE4j1-gj6MwEr5JqBXIl8TP8QABS1hZv8HWqGhDmosz4VOitli55UZfeaX/exec';
 const SHEET_ID = '19mo2KWgyB7tdxa1br0KDw11q0z8ZoMG3BteGvMWCgu8';
 const STORAGE_KEY = 'avilas_cita_activa';
 
@@ -110,9 +110,6 @@ function renderMiCita(cita) {
   }
 }
 
-// ============================================================
-// RESERVA
-// ============================================================
 async function buscarDisponibilidad() {
   const msg = document.getElementById('msg-reservar');
   msg.textContent = 'Buscando turnos...';
@@ -286,9 +283,6 @@ async function confirmarReserva() {
   }
 }
 
-// ============================================================
-// ACCIONES DEL CLIENTE: CONFIRMAR / CANCELAR
-// ============================================================
 async function confirmarCitaCliente() {
   if (!citaActiva) return;
   const msg = document.getElementById('msg-mi-cita');
@@ -298,7 +292,7 @@ async function confirmarCitaCliente() {
   const payload = {
     action: 'updateStatus',
     date: citaActiva.fecha,
-    time: citaActiva.hora,
+    time: limpiarHora(citaActiva.hora),
     email: citaActiva.email,
     status: 'Confirmada'
   };
@@ -340,7 +334,7 @@ async function cancelarCitaCliente() {
   const payload = {
     action: 'updateStatus',
     date: citaActiva.fecha,
-    time: citaActiva.hora,
+    time: limpiarHora(citaActiva.hora),
     email: citaActiva.email,
     status: 'Cancelada'
   };
@@ -374,9 +368,6 @@ async function cancelarCitaCliente() {
   }
 }
 
-// ============================================================
-// VERIFICAR CITA AL CARGAR
-// ============================================================
 async function verificarCitaAlCargar() {
   const guardada = leerCitaActiva();
   if (!guardada) {
@@ -388,7 +379,7 @@ async function verificarCitaAlCargar() {
   renderMiCita(citaActiva);
 
   try {
-    const url = `${API_URL}?action=getAppointment&date=${encodeURIComponent(guardada.fecha)}&time=${encodeURIComponent(guardada.hora)}&email=${encodeURIComponent(guardada.email)}`;
+    const url = `${API_URL}?action=getAppointment&date=${encodeURIComponent(guardada.fecha)}&time=${encodeURIComponent(limpiarHora(guardada.hora))}&email=${encodeURIComponent(guardada.email)}`;
     const res = await fetch(url);
     const data = await res.json();
 
@@ -401,14 +392,9 @@ async function verificarCitaAlCargar() {
       citaActiva = null;
       mostrarBuscador();
     }
-  } catch (e) {
-    // Si falla la red, mantenemos lo guardado
-  }
+  } catch (e) {}
 }
 
-// ============================================================
-// PANEL DEL BARBERO (SOLO LECTURA)
-// ============================================================
 async function cargarAgendaPanel() {
   const msg = document.getElementById('msg-panel');
   const fecha = document.getElementById('fecha-panel').value;
