@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barbería</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== VISTA: RESERVAR (cliente) ===== -->
+  <section id="vista-reservar" class="container">
+    <nav>
+      <a href="#" data-vista="reservar" class="active">Reservar</a>
+      <a href="#" data-vista="login">Panel del barbero</a>
+    </nav>
+
+    <h1>Reservar cita</h1>
+
+    <div class="row">
+      <label>Desde <input type="date" id="from"></label>
+      <label>Hasta <input type="date" id="to"></label>
+      <button id="btn-buscar">Ver disponibilidad</button>
+    </div>
+
+    <div id="days-container"></div>
+
+    <div id="form-reserva" style="display:none;">
+      <h3 id="selected-info"></h3>
+      <div class="form-grid">
+        <input type="text" id="name" placeholder="Nombre completo">
+        <input type="email" id="email" placeholder="Email">
+        <input type="tel" id="phone" placeholder="Teléfono (opcional)">
+        <button id="btn-reservar" class="success">Confirmar reserva</button>
+      </div>
+    </div>
+
+    <p id="msg-reservar" class="msg"></p>
+  </section>
+
+  <!-- ===== VISTA: LOGIN ===== -->
+  <section id="vista-login" class="container" style="display:none; max-width:400px;">
+    <nav>
+      <a href="#" data-vista="reservar">Reservar</a>
+      <a href="#" data-vista="login" class="active">Panel del barbero</a>
+    </nav>
+
+    <h1>Acceso barbero</h1>
+    <div class="form-grid">
+      <input type="email" id="login-email" placeholder="Email">
+      <input type="password" id="login-password" placeholder="Contraseña">
+      <button id="btn-login">Entrar</button>
+    </div>
+    <p id="msg-login" class="msg"></p>
+  </section>
+
+  <!-- ===== VISTA: PANEL (barbero) ===== -->
+  <section id="vista-panel" class="container" style="display:none;">
+    <nav>
+      <a href="#" data-vista="reservar">Reservar</a>
+      <a href="#" id="btn-logout">Salir</a>
+    </nav>
+
+    <h1>Panel del barbero</h1>
+
+    <div class="row">
+      <label>Fecha <input type="date" id="fecha-panel"></label>
+      <button id="btn-exportar">Exportar Excel</button>
+    </div>
+
+    <div id="tabla-container"></div>
+    <p id="msg-panel" class="msg"></p>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
