@@ -1,5 +1,6 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbyj96h5LWEEPkQdJ12Ojb5qSMYjerDw_zksig28arAkJilXwkeqqMoIjACzusVaCLnP/exec';
 const SHEET_ID = '19mo2KWgyB7tdxa1br0KDw11q0z8ZoMG3BteGvMWCgu8';
+const STORAGE_KEY = 'avilas_cita_activa';
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -31,6 +32,24 @@ function limpiarHora(h) {
   return m ? (m[1].padStart(2, '0') + ':' + m[2]) : h;
 }
 
+function guardarCitaActiva(cita) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cita)); } catch (e) {}
+}
+
+function leerCitaActiva() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function limpiarCitaActiva() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+}
+
+let citaActiva = null;
+let seleccion = null;
+
 function mostrarVista(nombre) {
   document.getElementById('vista-reservar').style.display = nombre === 'reservar' ? 'block' : 'none';
   document.getElementById('vista-panel').style.display = nombre === 'panel' ? 'block' : 'none';
@@ -49,8 +68,51 @@ document.querySelectorAll('.tabs a[data-vista]').forEach((a) => {
   });
 });
 
-let seleccion = null;
+function mostrarBuscador() {
+  document.getElementById('buscar-container').style.display = 'block';
+  document.getElementById('mi-cita-container').style.display = 'none';
+}
 
+function mostrarMiCitaPanel() {
+  document.getElementById('buscar-container').style.display = 'none';
+  document.getElementById('mi-cita-container').style.display = 'block';
+}
+
+function renderMiCita(cita) {
+  mostrarMiCitaPanel();
+
+  const det = document.getElementById('mi-cita-detalles');
+  const stamp = document.getElementById('mi-cita-stamp');
+  const btnConfirmar = document.getElementById('btn-cliente-confirmar');
+  const btnCancelar = document.getElementById('btn-cliente-cancelar');
+
+  const estado = String(cita.estado || 'Pendiente');
+  const estadoLower = estado.toLowerCase();
+
+  det.innerHTML = `
+    <p><strong>Fecha:</strong> ${formatearFechaBonita(cita.fecha)}</p>
+    <p><strong>Hora:</strong> ${limpiarHora(cita.hora)}</p>
+    <p><strong>Cliente:</strong> ${cita.cliente || '-'}</p>
+    <p><strong>Email:</strong> ${cita.email || '-'}</p>
+    <p><strong>Teléfono:</strong> ${cita.telefono || '-'}</p>
+    <p><strong>Estado:</strong> <span class="badge badge-${estadoLower}">${estado}</span></p>
+  `;
+
+  if (estadoLower === 'confirmada') {
+    stamp.style.display = 'inline-block';
+    stamp.textContent = '✓ Cita confirmada';
+    btnConfirmar.style.display = 'none';
+    btnCancelar.style.display = 'inline-flex';
+  } else {
+    stamp.style.display = 'none';
+    btnConfirmar.style.display = 'inline-flex';
+    btnCancelar.style.display = 'inline-flex';
+  }
+}
+
+// ============================================================
+// RESERVA
+// ============================================================
 async function buscarDisponibilidad() {
   const msg = document.getElementById('msg-reservar');
   msg.textContent = 'Buscando turnos...';
@@ -100,7 +162,6 @@ function renderDias(days) {
     title.textContent = formatearFechaBonita(fecha);
     div.appendChild(title);
 
-    // Filtrar horas pasadas si es hoy
     let slots = slotsRaw.map(limpiarHora);
     if (fecha === hoyStr) {
       slots = slots.filter(h => {
@@ -181,22 +242,42 @@ async function confirmarReserva() {
     const data = await response.json();
 
     if (data.error) {
+      if (data.cita) {
+        citaActiva = data.cita;
+        guardarCitaActiva(citaActiva);
+        renderMiCita(citaActiva);
+        document.getElementById('msg-mi-cita').textContent = 'ℹ️ ' + data.error;
+        document.getElementById('msg-mi-cita').className = 'msg';
+        return;
+      }
       msg.textContent = '❌ ' + data.error;
       msg.className = 'msg err';
-      btn.disabled = false;
       return;
     }
 
-    msg.textContent = '✅ Cita reservada (Pendiente de confirmación). ¡Te esperamos!';
-    msg.className = 'msg ok';
+    const nuevaCita = data.cita || {
+      fecha: seleccion.fecha,
+      hora: seleccion.hora,
+      cliente: name,
+      email: email,
+      telefono: phone,
+      estado: 'Pendiente'
+    };
+
+    citaActiva = nuevaCita;
+    guardarCitaActiva(citaActiva);
+    renderMiCita(citaActiva);
+
+    const msgMi = document.getElementById('msg-mi-cita');
+    msgMi.textContent = '✅ Ya reservaste tu cita. Puedes confirmarla o cancelarla.';
+    msgMi.className = 'msg ok';
 
     seleccion = null;
     document.getElementById('form-reserva').style.display = 'none';
     document.getElementById('name').value = '';
     document.getElementById('email').value = '';
     document.getElementById('phone').value = '';
-
-    buscarDisponibilidad();
+    document.getElementById('msg-reservar').textContent = '';
   } catch (err) {
     msg.textContent = 'Error al reservar.';
     msg.className = 'msg err';
@@ -206,7 +287,127 @@ async function confirmarReserva() {
 }
 
 // ============================================================
-// PANEL DEL BARBERO
+// ACCIONES DEL CLIENTE: CONFIRMAR / CANCELAR
+// ============================================================
+async function confirmarCitaCliente() {
+  if (!citaActiva) return;
+  const msg = document.getElementById('msg-mi-cita');
+  msg.textContent = 'Confirmando...';
+  msg.className = 'msg';
+
+  const payload = {
+    action: 'updateStatus',
+    date: citaActiva.fecha,
+    time: citaActiva.hora,
+    email: citaActiva.email,
+    status: 'Confirmada'
+  };
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      msg.textContent = '❌ ' + data.error;
+      msg.className = 'msg err';
+      return;
+    }
+
+    citaActiva.estado = 'Confirmada';
+    guardarCitaActiva(citaActiva);
+    renderMiCita(citaActiva);
+
+    msg.textContent = '✅ Tu cita quedó confirmada.';
+    msg.className = 'msg ok';
+  } catch (err) {
+    msg.textContent = 'Error al confirmar.';
+    msg.className = 'msg err';
+  }
+}
+
+async function cancelarCitaCliente() {
+  if (!citaActiva) return;
+  if (!confirm('¿Seguro que deseas cancelar tu cita?')) return;
+
+  const msg = document.getElementById('msg-mi-cita');
+  msg.textContent = 'Cancelando...';
+  msg.className = 'msg';
+
+  const payload = {
+    action: 'updateStatus',
+    date: citaActiva.fecha,
+    time: citaActiva.hora,
+    email: citaActiva.email,
+    status: 'Cancelada'
+  };
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if (data.error) {
+      msg.textContent = '❌ ' + data.error;
+      msg.className = 'msg err';
+      return;
+    }
+
+    limpiarCitaActiva();
+    citaActiva = null;
+    mostrarBuscador();
+
+    const msgRes = document.getElementById('msg-reservar');
+    msgRes.textContent = 'Cita cancelada. Ya puedes elegir otro turno.';
+    msgRes.className = 'msg ok';
+
+    buscarDisponibilidad();
+  } catch (err) {
+    msg.textContent = 'Error al cancelar.';
+    msg.className = 'msg err';
+  }
+}
+
+// ============================================================
+// VERIFICAR CITA AL CARGAR
+// ============================================================
+async function verificarCitaAlCargar() {
+  const guardada = leerCitaActiva();
+  if (!guardada) {
+    mostrarBuscador();
+    return;
+  }
+
+  citaActiva = guardada;
+  renderMiCita(citaActiva);
+
+  try {
+    const url = `${API_URL}?action=getAppointment&date=${encodeURIComponent(guardada.fecha)}&time=${encodeURIComponent(guardada.hora)}&email=${encodeURIComponent(guardada.email)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (data.cita && String(data.cita.estado).toLowerCase() !== 'cancelada') {
+      citaActiva = data.cita;
+      guardarCitaActiva(citaActiva);
+      renderMiCita(citaActiva);
+    } else {
+      limpiarCitaActiva();
+      citaActiva = null;
+      mostrarBuscador();
+    }
+  } catch (e) {
+    // Si falla la red, mantenemos lo guardado
+  }
+}
+
+// ============================================================
+// PANEL DEL BARBERO (SOLO LECTURA)
 // ============================================================
 async function cargarAgendaPanel() {
   const msg = document.getElementById('msg-panel');
@@ -268,12 +469,9 @@ function renderTablaPanel(citas) {
     return;
   }
 
-  const filas = citas.map((c, idx) => {
+  const filas = citas.map(c => {
     const estado = String(c.estado || 'Pendiente');
     const estadoLower = estado.toLowerCase();
-    const esCancelada = estadoLower === 'cancelada';
-    const esConfirmada = estadoLower === 'confirmada';
-
     return `
       <tr>
         <td><strong>${limpiarHora(c.hora)}</strong></td>
@@ -281,21 +479,6 @@ function renderTablaPanel(citas) {
         <td>${c.telefono || '-'}</td>
         <td>${c.email || '-'}</td>
         <td><span class="badge badge-${estadoLower}">${estado}</span></td>
-        <td>
-          <div class="acciones-cell">
-            ${!esConfirmada && !esCancelada ? `
-              <button class="btn-sm btn-sm-confirm" onclick="cambiarEstado('${c.fecha}', '${limpiarHora(c.hora)}', 'Confirmada')">
-                Confirmar cita
-              </button>
-            ` : ''}
-            ${!esCancelada ? `
-              <button class="btn-sm btn-sm-cancel" onclick="cambiarEstado('${c.fecha}', '${limpiarHora(c.hora)}', 'Cancelada')">
-                Cancelar cita
-              </button>
-            ` : ''}
-            ${esCancelada ? '<span style="color:#8a8478;font-size:12px;">—</span>' : ''}
-          </div>
-        </td>
       </tr>
     `;
   }).join('');
@@ -310,7 +493,6 @@ function renderTablaPanel(citas) {
             <th>Teléfono</th>
             <th>Email</th>
             <th>Estado</th>
-            <th>Acciones</th>
           </tr>
         </thead>
         <tbody>${filas}</tbody>
@@ -318,39 +500,6 @@ function renderTablaPanel(citas) {
     </div>
   `;
 }
-
-window.cambiarEstado = async function (fecha, hora, nuevoEstado) {
-  const msg = document.getElementById('msg-panel');
-  msg.textContent = 'Actualizando estado...';
-  msg.className = 'msg';
-
-  try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'updateStatus',
-        date: fecha,
-        time: hora,
-        status: nuevoEstado
-      })
-    });
-    const data = await response.json();
-
-    if (data.error) {
-      msg.textContent = '❌ ' + data.error;
-      msg.className = 'msg err';
-      return;
-    }
-
-    msg.textContent = `✅ Cita de las ${hora} marcada como ${nuevoEstado}.`;
-    msg.className = 'msg ok';
-    cargarAgendaPanel();
-  } catch (err) {
-    msg.textContent = 'Error al actualizar la cita.';
-    msg.className = 'msg err';
-  }
-};
 
 function moverFechaPanel(dias) {
   const input = document.getElementById('fecha-panel');
@@ -374,7 +523,9 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('fecha-panel').onchange = cargarAgendaPanel;
   document.getElementById('btn-dia-anterior').onclick = () => moverFechaPanel(-1);
   document.getElementById('btn-dia-siguiente').onclick = () => moverFechaPanel(1);
+  document.getElementById('btn-cliente-confirmar').onclick = confirmarCitaCliente;
+  document.getElementById('btn-cliente-cancelar').onclick = cancelarCitaCliente;
 
-  // Cargar disponibilidad automáticamente al abrir
+  verificarCitaAlCargar();
   buscarDisponibilidad();
 });
