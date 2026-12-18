@@ -86,7 +86,7 @@ body {
   font-weight: 700;
   font-size: 13px;
   white-space: nowrap;
-  transition: opacity 0.2s, transform 0.1s;
+  transition: opacity 0.2s;
 }
 
 .btn-whatsapp:hover {
@@ -195,6 +195,16 @@ button.success {
   color: #fff;
 }
 
+.btn-danger-outline {
+  background: transparent;
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.6);
+}
+
+.btn-danger-outline:hover {
+  background: rgba(239, 68, 68, 0.15);
+}
+
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -296,6 +306,73 @@ input {
   gap: 10px;
 }
 
+/* Mi cita (cliente) */
+.my-booking {
+  border: 1px solid var(--card-border);
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 10px;
+}
+
+.my-booking-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.my-booking-header h3 {
+  font-size: 18px;
+  color: var(--gold-bright);
+}
+
+.check-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  font-weight: 800;
+  font-size: 18px;
+}
+
+.booking-details {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 14px;
+}
+
+.booking-details p {
+  margin: 0;
+}
+
+.booking-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.confirmed-stamp {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.55);
+  font-weight: 800;
+  letter-spacing: 1px;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+/* Panel */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -372,33 +449,6 @@ th {
   border: 1px solid rgba(239, 68, 68, 0.5);
 }
 
-.acciones-cell {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.btn-sm {
-  padding: 6px 10px;
-  font-size: 12px;
-  border-radius: 6px;
-}
-
-.btn-sm-confirm {
-  background: var(--green);
-  color: #fff;
-}
-
-.btn-sm-cancel {
-  background: transparent;
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.6);
-}
-
-.btn-sm-cancel:hover {
-  background: rgba(239, 68, 68, 0.15);
-}
-
 .msg {
   margin-top: 16px;
   color: var(--amber);
@@ -413,22 +463,8 @@ th {
 }
 
 @media (max-width: 640px) {
-  .container {
-    padding: 16px;
-  }
-
-  .topbar {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  th, td {
-    padding: 8px 6px;
-    font-size: 12px;
-  }
+  .container { padding: 16px; }
+  .topbar { flex-direction: column; align-items: flex-start; }
+  .row { flex-direction: column; align-items: stretch; }
+  th, td { padding: 8px 6px; font-size: 12px; }
 }
