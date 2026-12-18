@@ -35,37 +35,58 @@
         <a href="#" data-vista="panel">Agenda del barbero</a>
       </nav>
 
-      <div class="section-head">
-        <h2>Reservar cita</h2>
-        <p class="hint">Turnos de 1 hora · Descanso 12:00 a 13:00 · Lunes a sábado</p>
-      </div>
-
-      <div class="row">
-        <label>Desde
-          <input type="date" id="from">
-        </label>
-        <label>Hasta
-          <input type="date" id="to">
-        </label>
-        <button id="btn-buscar" class="btn-gold">Ver disponibilidad</button>
-      </div>
-
-      <div id="days-container"></div>
-
-      <div id="form-reserva" class="booking-box" style="display:none;">
-        <h3 id="selected-info"></h3>
-        <div class="form-grid">
-          <input type="text" id="name" placeholder="Nombre completo *">
-          <input type="email" id="email" placeholder="Email *">
-          <input type="tel" id="phone" placeholder="Teléfono (opcional)">
-          <button id="btn-reservar" class="btn-success">Confirmar reserva</button>
+      <!-- BUSCADOR Y RESERVA -->
+      <div id="buscar-container">
+        <div class="section-head">
+          <h2>Reservar cita</h2>
+          <p class="hint">Turnos de 1 hora · Descanso 12:00 a 13:00 · Lunes a sábado</p>
         </div>
+
+        <div class="row">
+          <label>Desde
+            <input type="date" id="from">
+          </label>
+          <label>Hasta
+            <input type="date" id="to">
+          </label>
+          <button id="btn-buscar" class="btn-gold">Ver disponibilidad</button>
+        </div>
+
+        <div id="days-container"></div>
+
+        <div id="form-reserva" class="booking-box" style="display:none;">
+          <h3 id="selected-info"></h3>
+          <div class="form-grid">
+            <input type="text" id="name" placeholder="Nombre completo *">
+            <input type="email" id="email" placeholder="Email *">
+            <input type="tel" id="phone" placeholder="Teléfono (opcional)">
+            <button id="btn-reservar" class="btn-success">Confirmar reserva</button>
+          </div>
+        </div>
+
+        <p id="msg-reservar" class="msg"></p>
       </div>
 
-      <p id="msg-reservar" class="msg"></p>
+      <!-- MI CITA (cliente ya reservó) -->
+      <div id="mi-cita-container" class="my-booking" style="display:none;">
+        <div class="my-booking-header">
+          <span class="check-icon">✓</span>
+          <h3>Ya reservaste tu cita</h3>
+        </div>
+
+        <div id="mi-cita-stamp" class="confirmed-stamp" style="display:none;"></div>
+        <div id="mi-cita-detalles" class="booking-details"></div>
+
+        <div class="booking-actions">
+          <button id="btn-cliente-confirmar" class="btn-success">Confirmar cita</button>
+          <button id="btn-cliente-cancelar" class="btn-danger-outline">Cancelar cita</button>
+        </div>
+
+        <p id="msg-mi-cita" class="msg"></p>
+      </div>
     </section>
 
-    <!-- VISTA PANEL / AGENDA -->
+    <!-- VISTA PANEL / AGENDA (solo lectura) -->
     <section id="vista-panel" class="container" style="display:none;">
       <nav class="tabs">
         <a href="#" data-vista="reservar">Reservar cita</a>
@@ -74,7 +95,7 @@
 
       <div class="section-head">
         <h2>Agenda del barbero</h2>
-        <p class="hint">Confirma o cancela citas. Las canceladas liberan el turno.</p>
+        <p class="hint">Consulta de citas y descarga de Excel. Los clientes confirman o cancelan desde su reserva.</p>
       </div>
 
       <div class="row">
