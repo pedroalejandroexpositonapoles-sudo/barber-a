@@ -1,4 +1,4 @@
-const API_URL = 'https://script.google.com/macros/s/AKfycbw-ETahLlwEtYtKDwEnygfQz4Sj3QnvtV9-HSgA8yQSbl619cdzl4AgF535zhPC93cJ/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwvplmbwKRV9rwCl72HJxRfS3gvajFUvgmyMRK46ruWx2cQb4KDarDMxa_H5Oz8JLL8/exec';
 const SHEET_ID = '19mo2KWgyB7tdxa1br0KDw11q0z8ZoMG3BteGvMWCgu8';
 const STORAGE_KEY = 'avilas_cita_activa';
 const PANEL_PASS = '123456';
