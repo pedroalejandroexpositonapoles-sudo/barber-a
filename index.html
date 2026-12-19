@@ -32,7 +32,7 @@
     <section id="vista-reservar" class="container">
       <nav class="tabs">
         <a href="#" data-vista="reservar" class="active">Reservar cita</a>
-        <a href="#" data-vista="panel">Agenda del barbero</a>
+        <a href="#" data-vista="panel">Agenda del barbero 🔒</a>
       </nav>
 
       <!-- BUSCADOR Y RESERVA -->
@@ -86,40 +86,57 @@
       </div>
     </section>
 
-    <!-- VISTA PANEL / AGENDA (solo lectura) -->
+    <!-- VISTA PANEL / AGENDA (PROTEGIDA CON CONTRASEÑA) -->
     <section id="vista-panel" class="container" style="display:none;">
       <nav class="tabs">
         <a href="#" data-vista="reservar">Reservar cita</a>
-        <a href="#" data-vista="panel" class="active">Agenda del barbero</a>
+        <a href="#" data-vista="panel" class="active">Agenda del barbero 🔒</a>
       </nav>
 
-      <div class="section-head">
-        <h2>Agenda del barbero</h2>
-        <p class="hint">Consulta de citas y descarga de Excel. Los clientes confirman o cancelan desde su reserva.</p>
+      <!-- PANTALLA DE CONTRASEÑA -->
+      <div id="panel-lock" class="lock-box">
+        <div class="section-head">
+          <h2>Acceso privado</h2>
+          <p class="hint">Ingresa la contraseña para ver la agenda.</p>
+        </div>
+        <div class="form-grid" style="max-width:320px;">
+          <input type="password" id="panel-password" placeholder="Contraseña">
+          <button id="btn-panel-unlock" class="btn-gold">Entrar</button>
+        </div>
+        <p id="msg-panel-lock" class="msg"></p>
       </div>
 
-      <div class="row">
-        <button id="btn-dia-anterior" class="btn-outline">← Día ant.</button>
-        <label>Fecha
-          <input type="date" id="fecha-panel">
-        </label>
-        <button id="btn-dia-siguiente" class="btn-outline">Día sig. →</button>
-        <button id="btn-ver-agenda" class="btn-gold">Ver citas</button>
+      <!-- CONTENIDO DEL PANEL (oculto hasta poner la clave) -->
+      <div id="panel-content" style="display:none;">
+        <div class="section-head">
+          <h2>Agenda del barbero</h2>
+          <p class="hint">Consulta de citas y descarga de Excel. Los clientes confirman o cancelan desde su reserva.</p>
+        </div>
+
+        <div class="row">
+          <button id="btn-dia-anterior" class="btn-outline">← Día ant.</button>
+          <label>Fecha
+            <input type="date" id="fecha-panel">
+          </label>
+          <button id="btn-dia-siguiente" class="btn-outline">Día sig. →</button>
+          <button id="btn-ver-agenda" class="btn-gold">Ver citas</button>
+        </div>
+
+        <div id="resumen-panel" class="stats-grid"></div>
+
+        <div class="row actions-row">
+          <a id="btn-descargar-excel" class="btn-outline" href="#" target="_blank" rel="noopener">
+            Descargar Excel (.xlsx)
+          </a>
+          <a id="btn-abrir-excel" class="btn-outline" href="#" target="_blank" rel="noopener">
+            Abrir en Google Sheets
+          </a>
+          <button id="btn-panel-bloquear" class="btn-danger-outline">Cerrar sesión</button>
+        </div>
+
+        <div id="tabla-container"></div>
+        <p id="msg-panel" class="msg"></p>
       </div>
-
-      <div id="resumen-panel" class="stats-grid"></div>
-
-      <div class="row actions-row">
-        <a id="btn-descargar-excel" class="btn-outline" href="#" target="_blank" rel="noopener">
-          Descargar Excel (.xlsx)
-        </a>
-        <a id="btn-abrir-excel" class="btn-outline" href="#" target="_blank" rel="noopener">
-          Abrir en Google Sheets
-        </a>
-      </div>
-
-      <div id="tabla-container"></div>
-      <p id="msg-panel" class="msg"></p>
     </section>
 
   </main>
