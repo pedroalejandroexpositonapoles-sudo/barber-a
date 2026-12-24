@@ -1,7 +1,7 @@
-const API_URL = 'https://script.google.com/macros/s/AKfycbwvplmbwKRV9rwCl72HJxRfS3gvajFUvgmyMRK46ruWx2cQb4KDarDMxa_H5Oz8JLL8/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbybz4nwxsvYf57uJOwDHg3xaZAEYtLuFyr7iDgo-3dEGkM7E7ohbNeewm42eSm0YWPN/exec';
 const SHEET_ID = '19mo2KWgyB7tdxa1br0KDw11q0z8ZoMG3BteGvMWCgu8';
 const STORAGE_KEY = 'avilas_cita_activa';
-const PANEL_PASS = '123456';
+const PANEL_PASS = 'Avilas#2026';
 
 function pad(n) { return String(n).padStart(2, '0'); }
 function toDateStr(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -472,7 +472,6 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-cliente-confirmar').onclick = confirmarCitaCliente;
   document.getElementById('btn-cliente-cancelar').onclick = cancelarCitaCliente;
 
-  // Contraseña del panel
   document.getElementById('btn-panel-unlock').onclick = () => {
     const pass = document.getElementById('panel-password').value.trim();
     const msg = document.getElementById('msg-panel-lock');
